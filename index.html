@@ -143,9 +143,13 @@ section { scroll-margin-top: 16px; }
 .mini.offen { border-style: dashed; }
 
 .tablewrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 6px 8px 10px; }
-table { width: 100%; min-width: 340px; border-collapse: separate; border-spacing: 4px; table-layout: fixed; }
+table { width: 100%; min-width: 640px; border-collapse: separate; border-spacing: 4px; table-layout: fixed; }
 th { font-weight: 600; text-align: center; }
-th.corner, th.person { width: clamp(70px, 20vw, 120px); }
+th.corner, th.person { width: clamp(72px, 20vw, 120px); }
+th.corner, th.person, tfoot th { position: sticky; left: 0; z-index: 1; background: var(--surface); }
+tr.group th { position: sticky; left: 0; background: var(--surface); }
+.scroll-hint { display: none; margin: 0 0 8px; font-size: 13px; color: var(--ink-soft); }
+@media (max-width: 700px) { .scroll-hint { display: block; } }
 th.dayh { padding: 8px 0 4px; line-height: 1.15; }
 th.dayh .wd { display: block; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
 th.dayh .dn { display: block; font-family: var(--font-display); font-size: 1.35rem; font-weight: 700; }
@@ -193,9 +197,24 @@ tfoot tr:first-child th, tfoot tr:first-child td { border-top: 1px solid var(--l
 .ed-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* ---------- Tageskarten ---------- */
-.days { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.days { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; align-items: start; }
+.fold-all { display: flex; flex-wrap: wrap; gap: 8px; margin: -4px 0 14px; }
+.fold-all .btn { padding: 6px 12px; font-size: 14px; }
 .day { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 16px; }
-.day-head { display: flex; align-items: center; gap: 14px; }
+.day-head { display: flex; align-items: center; gap: 14px; cursor: pointer; }
+.day-head > div:nth-child(2) { flex: 1; min-width: 0; }
+.fold { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border: 1.5px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); }
+.fold:hover { border-color: var(--ink-soft); }
+.fold svg { width: 18px; height: 18px; }
+.fold[aria-expanded="false"] svg { transform: rotate(-90deg); }
+.day-body { display: flex; flex-direction: column; gap: 16px; }
+.day-sum { list-style: none; margin: 0; padding: 12px 0 0; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+.day-sum li { display: grid; grid-template-columns: 70px 1fr; gap: 10px; align-items: baseline; font-size: 14px; }
+.day-sum .k { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
+.day-sum .v { min-width: 0; overflow-wrap: anywhere; }
+.day-sum .dish { font-family: var(--font-hand); font-size: 1.3rem; font-weight: 600; line-height: 1.1; }
+.day-sum .who { color: var(--ink-soft); }
+.day-sum .open { color: var(--ink-soft); font-style: italic; }
 .date { display: grid; place-items: center; width: 58px; height: 58px; flex: none; border-radius: 12px; background: var(--surface-2); line-height: 1; text-align: center; }
 .date b { font-family: var(--font-display); font-size: 1.7rem; font-weight: 800; }
 .date small { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
@@ -277,6 +296,7 @@ tfoot tr:first-child th, tfoot tr:first-child td { border-top: 1px solid var(--l
 }
 @media (prefers-reduced-motion: no-preference) {
   .cell, .opt, .pick, .btn, .edit-cooks { transition: background-color .15s, border-color .15s; }
+  .fold svg { transition: transform .2s; }
 }
 </style>
 </head>
@@ -285,7 +305,7 @@ tfoot tr:first-child th, tfoot tr:first-child td { border-top: 1px solid var(--l
 <main class="wrap">
   <header class="top">
     <div>
-      <p class="eyebrow">Familie · 23. bis 28. Dezember 2026</p>
+      <p class="eyebrow">Familie · 23. bis 31. Dezember 2026</p>
       <h1>
         <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 1.5l2.6 6.6 7.1.5-5.4 4.6 1.7 6.9L12 16.4 6 20.1l1.7-6.9L2.3 8.6l7.1-.5z"/></svg>
         Weihnachtsboard
@@ -316,6 +336,7 @@ tfoot tr:first-child th, tfoot tr:first-child td { border-top: 1px solid var(--l
       <li><span class="mini offen"><i></i><i></i><i></i><i></i></span>noch offen</li>
     </ul>
     <p class="legend-note">Die vier Felder sind von links Frühstück, Mittag, Kaffee, Abend. Die Zahl unten zählt Erwachsene + Kinder.</p>
+    <p class="scroll-hint">Die Tabelle lässt sich seitlich wischen, die Namen bleiben stehen.</p>
     <div class="tablewrap"><table id="matrix"></table></div>
 
     <div class="editor" id="editor" hidden>
@@ -343,6 +364,10 @@ tfoot tr:first-child th, tfoot tr:first-child td { border-top: 1px solid var(--l
     <div class="sec-head">
       <h2 id="h-kitchen">Wer macht was?</h2>
       <p id="kitchen-sum"></p>
+    </div>
+    <div class="fold-all">
+      <button class="btn" type="button" id="unfold-all">Alle aufklappen</button>
+      <button class="btn" type="button" id="fold-all">Alle einklappen</button>
     </div>
     <div class="days" id="days"></div>
   </section>
@@ -397,9 +422,9 @@ var FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 
 (function () {
   var YEAR = 2026;
-  var DAYS = [23, 24, 25, 26, 27, 28];
+  var DAYS = [23, 24, 25, 26, 27, 28, 29, 30, 31];
   var WD = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
-  var SPECIAL = { 24: 'Heiligabend', 25: '1. Weihnachtstag', 26: '2. Weihnachtstag' };
+  var SPECIAL = { 24: 'Heiligabend', 25: '1. Weihnachtstag', 26: '2. Weihnachtstag', 31: 'Silvester' };
   var ADULTS = [
     { id: 'anselm', name: 'Anselm', ini: 'Ans' },
     { id: 'thora', name: 'Thora', ini: 'Tho' },
@@ -710,10 +735,19 @@ var FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
     var host = $('#days');
     DAYS.forEach(function (d) {
       var card = h('article', { class: 'day' + (isToday(d) ? ' today' : '') });
-      card.append(h('header', { class: 'day-head' },
+      var bodyId = 'day-body-' + d;
+      var foldBtn = h('button', {
+        type: 'button', class: 'fold', 'aria-controls': bodyId, 'aria-expanded': 'true',
+        'aria-label': 'Mahlzeiten am ' + d + '. Dezember ein- oder ausklappen'
+      });
+      foldBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+      var head = h('header', { class: 'day-head' },
         h('div', { class: 'date' }, h('b', { text: String(d) }), h('small', { text: 'Dez' })),
-        h('div', {}, h('h3', { text: wdLong(d) }), h('p', { text: SPECIAL[d] || '' }))));
-      var refs = { meals: {} };
+        h('div', {}, h('h3', { text: wdLong(d) }), h('p', { text: SPECIAL[d] || '' })),
+        foldBtn);
+      head.addEventListener('click', function () { setFolded(d, !folded[d]); });
+      card.append(head);
+      var refs = { meals: {}, fold: foldBtn };
 
       /* Tageshighlight: liegt als eigenes Dokument in "meals" (…_programm), damit die Datenbankregeln gleich bleiben. */
       var hlKey = dayKey(d) + '_programm';
@@ -736,6 +770,18 @@ var FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
       hlInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') hlInput.blur(); });
       card.append(hlWrap);
       refs.hl = { key: hlKey, input: hlInput, wrap: hlWrap };
+
+      var body = h('div', { class: 'day-body', id: bodyId });
+      var daySum = h('ul', { class: 'day-sum', 'aria-label': 'Kurzübersicht ' + d + '. Dezember' });
+      refs.body = body;
+      refs.sum = daySum;
+      refs.sumRows = {};
+      SLOTS.forEach(function (s) {
+        var v = h('span', { class: 'v' });
+        daySum.append(h('li', {}, h('span', { class: 'k', text: s.short }), v));
+        refs.sumRows[s.id] = v;
+      });
+      card.append(daySum, body);
 
       SLOTS.forEach(function (s) {
         var key = mealKey(d, s.id);
@@ -780,7 +826,7 @@ var FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
           picker.append(b);
         });
         var here = h('div', { class: 'here' });
-        card.append(h('section', { class: 'meal' },
+        body.append(h('section', { class: 'meal' },
           h('div', { class: 'meal-head' }, h('h4', { text: s.label }), count),
           menu,
           h('div', { class: 'cooks' }, h('span', { class: 'lbl', text: 'Zuständig:' }), chips, editBtn),
@@ -789,10 +835,36 @@ var FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
         refs.meals[s.id] = { key: key, count: count, menu: menu, chips: chips, editBtn: editBtn, picker: picker, pickBtns: pickBtns, here: here };
       });
       refs.notes = h('p', { class: 'notes' });
-      card.append(refs.notes);
+      body.append(refs.notes);
       dayEls[d] = refs;
       host.append(card);
     });
+    $('#unfold-all').addEventListener('click', function () { DAYS.forEach(function (d) { setFolded(d, false); }); });
+    $('#fold-all').addEventListener('click', function () { DAYS.forEach(function (d) { setFolded(d, true); }); });
+    DAYS.forEach(function (d) { paintFold(d); });
+  }
+
+  /* Eingeklappt-Zustand: pro Gerät gemerkt. Ohne gespeicherten Stand sind am Handy alle Tage zu. */
+  var folded = (function () {
+    var saved = null;
+    try { saved = JSON.parse(storeGet('wb-folded') || 'null'); } catch (e) {}
+    if (saved && typeof saved === 'object') return saved;
+    var narrow = window.matchMedia && window.matchMedia('(max-width: 700px)').matches;
+    var o = {};
+    DAYS.forEach(function (d) { o[d] = !!narrow; });
+    return o;
+  })();
+  function paintFold(d) {
+    var refs = dayEls[d];
+    var isFolded = !!folded[d];
+    refs.body.hidden = isFolded;
+    refs.sum.hidden = !isFolded;
+    refs.fold.setAttribute('aria-expanded', String(!isFolded));
+  }
+  function setFolded(d, v) {
+    folded[d] = v;
+    storeSet('wb-folded', JSON.stringify(folded));
+    paintFold(d);
   }
 
   function cooksOf(key) {
@@ -842,6 +914,17 @@ var FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
         }
       });
       refs.notes.replaceChildren.apply(refs.notes, notes);
+
+      SLOTS.forEach(function (s) {
+        var key = mealKey(d, s.id);
+        var dish = (meals[key] && meals[key].menu) || '';
+        var cooks = cooksOf(key).map(function (p) { return p.name; }).join(', ');
+        var parts = [];
+        if (dish) parts.push(h('span', { class: 'dish', text: dish }));
+        if (cooks) parts.push(h('span', { class: 'who', text: (dish ? ' · ' : '') + cooks }));
+        if (!parts.length) parts.push(h('span', { class: 'open', text: 'noch offen' }));
+        refs.sumRows[s.id].replaceChildren.apply(refs.sumRows[s.id], parts);
+      });
     });
     var sum = $('#kitchen-sum');
     var total = DAYS.length * SLOTS.length;
