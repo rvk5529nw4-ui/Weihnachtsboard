@@ -1,0 +1,32 @@
+name: Hotelpreise Dresden prüfen
+
+on:
+  schedule:
+    # 3x täglich (UTC): ca. 07:23, 13:23 und 19:23 Uhr deutscher Zeit
+    - cron: "23 6,12,18 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Preise prüfen
+        env:
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Anpassbar ohne Code-Änderung (Repository-Variablen), sonst Defaults:
+          CHECK_IN: ${{ vars.CHECK_IN }}
+          CHECK_OUT: ${{ vars.CHECK_OUT }}
+          MAX_PRICE_PER_NIGHT: ${{ vars.MAX_PRICE_PER_NIGHT }}
+          REQUIRE_BREAKFAST: ${{ vars.REQUIRE_BREAKFAST }}
+        run: python hotelwatch/check_prices.py
